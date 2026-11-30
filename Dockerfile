@@ -9,14 +9,17 @@ WORKDIR /app
 # Copy package.json and package-lock.json
 COPY package*.json ./
 
-# Install dependencies
-RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts --omit-dev
+# Install dependencies including devDependencies for building
+RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts
 
 # Copy source code
 COPY . .
 
 # Build the package
 RUN --mount=type=cache,target=/root/.npm npm run build
+
+# Prune devDependencies to keep image lean
+RUN npm prune --omit=dev
 
 # Install package globally
 RUN --mount=type=cache,target=/root/.npm npm link
@@ -31,6 +34,9 @@ COPY --from=builder /usr/local/bin/notion-mcp-server /usr/local/bin/notion-mcp-s
 
 # Set default environment variables
 ENV OPENAPI_MCP_HEADERS="{}"
+
+# Run as non-root user
+USER node
 
 # Set entrypoint
 ENTRYPOINT ["notion-mcp-server"]
